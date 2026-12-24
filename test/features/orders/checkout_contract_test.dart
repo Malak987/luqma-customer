@@ -72,33 +72,31 @@ void main() {
   final validation = throwsA(isA<FailureException>().having(
     (e) => e.failure.code, 'code', FailureCode.validation,
   ));
+  test('order type codes are fixed in every build mode', () {
+    expect(CheckoutMethod.pickup.code, 0);
+    expect(CheckoutMethod.dineIn.code, 1);
+    expect(CheckoutMethod.delivery.code, 2);
+    expect(CheckoutMethod.values.every((method) => method.isConfirmed), isTrue);
+  });
+
   for (final method in CheckoutMethod.values) {
-    if (!method.isConfirmed) {
-      test('unconfirmed ${method.name} never reads or submits a cart', () async {
-        expect(() => place(method, paymentMethod: PaymentMethod.cash, addressId: _address, storeId: 'store', table: _table), validation);
-        await checkout.submit(basket, reviewed, method, addressId: _address, table: _table);
-        expect(cartRepository.getMyCartCalls, 0);
-        expect(orders.calls, isEmpty);
-      });
-    } else {
-      test('confirmed ${method.name} sends only its applicable selection', () async {
-        await place(method, paymentMethod: PaymentMethod.cash, addressId: _address, storeId: 'store', table: _table);
-        expect(orders.calls, [(method,
-          method == CheckoutMethod.delivery ? _address : null,
-          method == CheckoutMethod.dineIn ? _table.id : null,
-        )]);
-      });
-    }
+    test('${method.name} sends only its applicable selection', () async {
+      await place(method, paymentMethod: PaymentMethod.cash, addressId: _address, storeId: 'store', table: _table);
+      expect(orders.calls, [(method,
+        method == CheckoutMethod.delivery ? _address : null,
+        method == CheckoutMethod.dineIn ? _table.id : null,
+      )]);
+    });
   }
 
   test('delivery requires an address', () {
     expect(() => place(CheckoutMethod.delivery, paymentMethod: PaymentMethod.cash), validation);
     expect(orders.calls, isEmpty);
-  }, skip: !CheckoutMethod.delivery.isConfirmed);
+  });
   test('dine-in rejects a different restaurant’s table', () {
     expect(() => place(CheckoutMethod.dineIn, paymentMethod: PaymentMethod.cash, storeId: 'elsewhere', table: _table), validation);
     expect(orders.calls, isEmpty);
-  }, skip: !CheckoutMethod.dineIn.isConfirmed);
+  });
 
   Future<void> pickup() => checkout.submit(basket, reviewed, CheckoutMethod.pickup);
   group('confirmed pickup', () {
@@ -154,7 +152,7 @@ void main() {
       expect(checkout.state.checkHistory, isFalse);
       expect(orders.calls, isEmpty);
     });
-  }, skip: !CheckoutMethod.pickup.isConfirmed);
+  });
 
   test('table membership, activation, identity and displayed fields', () {
     final active = {'id': 't2', 'storeId': 'store', 'name': 'ط2', 'capacity': 4, 'isActive': true};

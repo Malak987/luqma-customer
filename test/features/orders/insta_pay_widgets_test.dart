@@ -465,7 +465,7 @@ void main() {
           expect(tester.widget<ListTile>(find.byKey(_instaPayChoice)).enabled, isFalse);
         }
         expect(tester.takeException(), isNull);
-      }, skip: !CheckoutMethod.pickup.isConfirmed);
+      });
     }
   }
 }

@@ -7,6 +7,7 @@ import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/localization/validation_messages.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_spacing.dart';
+import '../../../../core/utils/egyptian_phone.dart';
 import '../../../../core/utils/validators.dart';
 import '../../../../core/widgets/app_button.dart';
 import '../../../../core/widgets/app_text_field.dart';
@@ -83,7 +84,14 @@ class _EditProfilePageState extends State<EditProfilePage> {
     _seeded = profile;
     _emailController.text = profile.email;
     _nameController.text = profile.name;
-    _phoneController.text = profile.phoneNumber;
+    // Seed through the same formatter as typing: a legacy foreign number is
+    // cleared so the user must replace it, while a +20/0020 one is normalized.
+    _phoneController.text = const EgyptianPhoneInputFormatter()
+        .formatEditUpdate(
+          TextEditingValue.empty,
+          TextEditingValue(text: profile.phoneNumber),
+        )
+        .text;
     _addressController.text = profile.address;
   }
 
@@ -105,7 +113,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
         // keys it is not given, so the value still has to be sent even though
         // the row is read-only and cannot be changed.
         email: _emailController.text,
-        phoneNumber: _phoneController.text,
+        phoneNumber: EgyptianPhone.normalize(_phoneController.text) ?? '',
         address: _addressController.text,
       );
 
@@ -241,6 +249,11 @@ class _EditProfilePageState extends State<EditProfilePage> {
                           keyboardType: TextInputType.phone,
                           textInputAction: TextInputAction.next,
                           focusNode: _phoneFocusNode,
+                          // Digits only, max 11: the 12th digit or a foreign
+                          // country code is rejected before it can be typed.
+                          inputFormatters: const <TextInputFormatter>[
+                            EgyptianPhoneInputFormatter(),
+                          ],
                           validator: (value) => l10n
                               .validationMessage(Validators.phoneNumber(value)),
                           onSubmitted: (_) => _addressFocusNode.requestFocus(),

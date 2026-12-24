@@ -6,6 +6,7 @@ import 'package:luqma_app/core/localization/app_localizations.dart';
 import 'package:luqma_app/core/presentation/cubit/app_settings_cubit.dart';
 import 'package:luqma_app/core/storage/preferences_storage_service.dart';
 import 'package:luqma_app/core/theme/app_theme.dart';
+import 'package:luqma_app/core/utils/egyptian_phone.dart';
 import 'package:luqma_app/features/account/domain/entities/profile_draft.dart';
 import 'package:luqma_app/features/account/domain/entities/user_profile.dart';
 import 'package:luqma_app/features/account/presentation/cubit/profile_cubit.dart';
@@ -18,12 +19,13 @@ const _email = 'someone@example.test';
 UserProfile _profile({
   bool emailConfirmed = true,
   bool phoneNumberConfirmed = false,
+  String phoneNumber = '01012345678',
 }) =>
     UserProfile(
       id: 'id',
       name: 'Luqma User',
       email: _email,
-      phoneNumber: '+20349378080',
+      phoneNumber: phoneNumber,
       address: '1 Probe Street',
       role: 'User',
       emailConfirmed: emailConfirmed,
@@ -64,7 +66,7 @@ void main() {
 
     expect(find.text('Luqma User'), findsWidgets);
     expect(find.text(_email), findsWidgets);
-    expect(find.text('+20349378080'), findsWidgets);
+    expect(find.text('01012345678'), findsWidgets);
     expect(find.text('1 Probe Street'), findsWidgets);
     expect(find.text('Email verified'), findsOneWidget);
     expect(find.text('User'), findsOneWidget);
@@ -115,7 +117,7 @@ void main() {
     // The endpoint clears any field it is not given, so the untouched ones must
     // still be sent.
     expect(draft.email, _email);
-    expect(draft.phoneNumber, '+20349378080');
+    expect(draft.phoneNumber, '01012345678');
     expect(draft.address, '1 Probe Street');
   });
 
@@ -164,6 +166,59 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
 
     expect(cubit.updateCalls, 0);
+  });
+
+  testWidgets('enforces the Egyptian phone formatter on the phone field',
+      (tester) async {
+    await _pumpEdit(tester, _FakeProfileCubit(profile: _profile()));
+
+    final field = tester.widget<TextField>(_field('Phone'));
+    expect(
+      field.inputFormatters?.whereType<EgyptianPhoneInputFormatter>(),
+      hasLength(1),
+    );
+  });
+
+  testWidgets('rejects fewer than 11 digits with an example in the error',
+      (tester) async {
+    final cubit = _FakeProfileCubit(profile: _profile());
+    await _pumpEdit(tester, cubit);
+
+    await tester.enterText(_field('Phone'), '0101234567');
+    await tester.pump();
+    await _tapSubmit(tester);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(cubit.updateCalls, 0);
+    expect(
+      find.textContaining('01012345678'),
+      findsWidgets,
+    );
+  });
+
+  testWidgets('clears a legacy foreign phone so it must be replaced',
+      (tester) async {
+    final cubit = _FakeProfileCubit(
+      profile: _profile(phoneNumber: '+966501234567'),
+    );
+    await _pumpEdit(tester, cubit);
+
+    final field = tester.widget<TextField>(_field('Phone'));
+    expect(field.controller?.text, isEmpty);
+
+    await _tapSubmit(tester);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(cubit.updateCalls, 0);
+
+    await tester.enterText(_field('Phone'), '01512345678');
+    await tester.pump();
+    await _tapSubmit(tester);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(cubit.updateCalls, 1);
+    expect(cubit.lastDraft?.phoneNumber, '01512345678');
   });
 
   testWidgets('shows a save failure and lets the user retry', (tester) async {

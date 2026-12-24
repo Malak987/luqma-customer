@@ -1,3 +1,4 @@
+import 'egyptian_phone.dart';
 import 'password_rules.dart';
 
 /// Every client-side validation outcome in the app. One enum + one mapper
@@ -24,7 +25,6 @@ abstract final class Validators {
   static final RegExp _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
   static final RegExp _usernamePattern =
       RegExp(r'^[\p{L}\p{N}._-]{3,}$', unicode: true);
-  static final RegExp _phonePattern = RegExp(r'^\+?[0-9]{7,15}$');
   static final RegExp _otpPattern = RegExp('^[0-9]{$otpLength}\$');
 
   static ValidationErrorKey? requiredText(String? value) {
@@ -61,7 +61,10 @@ abstract final class Validators {
     if (input.isEmpty) {
       return ValidationErrorKey.requiredField;
     }
-    if (!_phonePattern.hasMatch(input)) {
+    // An Egyptian mobile is exactly 11 digits starting with 010/011/012/015.
+    // `EgyptianPhone` also accepts a pasted +20 / 0020 prefix and Arabic-Indic
+    // digits, normalizing both before checking the strict pattern.
+    if (!EgyptianPhone.isValid(input)) {
       return ValidationErrorKey.invalidPhoneNumber;
     }
     return null;

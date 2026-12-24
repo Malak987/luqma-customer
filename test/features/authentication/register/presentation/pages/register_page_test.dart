@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luqma_app/core/localization/app_localizations.dart';
+import 'package:luqma_app/core/utils/egyptian_phone.dart';
 import 'package:luqma_app/features/authentication/register/domain/entities/register_result.dart';
 import 'package:luqma_app/features/authentication/register/domain/repositories/register_repository.dart';
 import 'package:luqma_app/features/authentication/register/domain/usecases/register_use_case.dart';
@@ -141,6 +142,151 @@ void main() {
 
     expect(repository.calls, isEmpty);
     expect(find.text('The two passwords do not match'), findsOneWidget);
+  });
+
+  Future<void> _pumpRegister(WidgetTester tester,
+      _RecordingRegisterRepository repository,
+      {Locale locale = const Locale('en')}) async {
+    await tester.binding.setSurfaceSize(const Size(800, 1800));
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: locale,
+        onGenerateRoute: _routes,
+        home: BlocProvider<RegisterCubit>(
+          create: (_) =>
+              RegisterCubit(registerUseCase: RegisterUseCase(repository)),
+          child: const RegisterPage(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> _fillOtherFields(WidgetTester tester,
+      {Locale locale = const Locale('en')}) async {
+    final ar = locale.languageCode == 'ar';
+    await tester.enterText(
+      find.widgetWithText(
+          TextFormField, ar ? 'اسم المستخدم' : 'Username'),
+      'new_user',
+    );
+    await tester.enterText(
+      find.widgetWithText(
+          TextFormField, ar ? 'البريد الإلكتروني' : 'Email'),
+      'person@example.test',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, ar ? 'العنوان' : 'Address'),
+      '1 Test Street',
+    );
+    await tester.enterText(
+      find.widgetWithText(
+          TextFormField, ar ? 'كلمة المرور' : 'Password'),
+      'Valid1!pass',
+    );
+    await tester.enterText(
+      find.widgetWithText(
+          TextFormField, ar ? 'تأكيد كلمة المرور' : 'Confirm password'),
+      'Valid1!pass',
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('phone field enforces the Egyptian phone formatter',
+      (tester) async {
+    final repository =
+        _RecordingRegisterRepository(const RegisterResult(message: 'OK'));
+    await _pumpRegister(tester, repository);
+
+    final phone = tester.widget<TextField>(
+      find.widgetWithText(TextFormField, 'Phone number'),
+    );
+    expect(
+      phone.inputFormatters?.whereType<EgyptianPhoneInputFormatter>(),
+      hasLength(1),
+    );
+  });
+
+  testWidgets('rejects a 10-digit and a 12-digit phone without truncating',
+      (tester) async {
+    final repository =
+        _RecordingRegisterRepository(const RegisterResult(message: 'OK'));
+    await _pumpRegister(tester, repository);
+    await _fillOtherFields(tester);
+
+    final phoneField = find.widgetWithText(TextFormField, 'Phone number');
+    await tester.enterText(phoneField, '0101234567');
+    await tester.pump();
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Create account'));
+    await tester.pumpAndSettle();
+
+    expect(repository.calls, isEmpty);
+    expect(
+      find.textContaining('01012345678'),
+      findsWidgets,
+    );
+
+    // A 12-digit entry is rejected as a whole, never cut down to 11 digits.
+    await tester.enterText(phoneField, '010123456789');
+    await tester.pump();
+    expect(
+      tester.widget<TextField>(phoneField).controller?.text,
+      '0101234567',
+    );
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Create account'));
+    await tester.pumpAndSettle();
+    expect(repository.calls, isEmpty);
+  });
+
+  testWidgets('normalizes a pasted +20 number to 01 before submitting',
+      (tester) async {
+    final repository =
+        _RecordingRegisterRepository(const RegisterResult(message: 'OK'));
+    await _pumpRegister(tester, repository);
+    await _fillOtherFields(tester);
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Phone number'),
+      '+201012345678',
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<TextField>(find.widgetWithText(TextFormField, 'Phone number'))
+          .controller
+          ?.text,
+      '01012345678',
+    );
+
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Create account'));
+    await tester.pumpAndSettle();
+
+    expect(repository.calls, hasLength(1));
+    expect(repository.calls.single.phoneNumber, '01012345678');
+  });
+
+  testWidgets('shows an Arabic example when the phone is invalid',
+      (tester) async {
+    final repository =
+        _RecordingRegisterRepository(const RegisterResult(message: 'OK'));
+    const arabic = Locale('ar');
+    await _pumpRegister(tester, repository, locale: arabic);
+    await _fillOtherFields(tester, locale: arabic);
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'رقم الهاتف'),
+      '01312345678',
+    );
+    await tester.pump();
+    await tester.tap(
+      find.widgetWithText(ElevatedButton, 'إنشاء الحساب'),
+    );
+    await tester.pumpAndSettle();
+
+    expect(repository.calls, isEmpty);
+    expect(find.textContaining('01012345678'), findsWidgets);
   });
 }
 

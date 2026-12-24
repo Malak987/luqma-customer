@@ -6,6 +6,7 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../../../core/routing/app_router.dart';
 import '../../../../../core/routing/app_routes.dart';
 import '../../../../../core/theme/app_spacing.dart';
+import '../../../../../core/utils/egyptian_phone.dart';
 import '../../../../../core/utils/validators.dart';
 import '../../../../../core/widgets/app_logo.dart';
 import '../../../shared/widgets/auth_scaffold.dart';
@@ -104,6 +105,11 @@ class _RegisterPageState extends State<RegisterPage> {
                 icon: Icons.phone_outlined,
                 keyboardType: TextInputType.phone,
                 focusNode: _phoneFocusNode,
+                // Digits only, max 11: the 12th digit or a foreign country
+                // code is rejected before it can enter the field.
+                inputFormatters: const <TextInputFormatter>[
+                  EgyptianPhoneInputFormatter(),
+                ],
                 validator: Validators.phoneNumber,
                 onSubmitted: (_) => _addressFocusNode.requestFocus(),
               ),
@@ -158,7 +164,7 @@ class _RegisterPageState extends State<RegisterPage> {
           email: _emailController.text,
           password: _passwordController.text,
           confirmPassword: _confirmPasswordController.text,
-          phoneNumber: _phoneController.text,
+          phoneNumber: EgyptianPhone.normalize(_phoneController.text) ?? '',
           address: _addressController.text,
         );
   }

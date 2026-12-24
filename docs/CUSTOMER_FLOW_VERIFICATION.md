@@ -58,5 +58,7 @@ accounts.
   cart, and removal from a closed store.
 - Use approved Android client Firebase configuration and release signing.
   Follow the [Android notification release checks](FIREBASE_MESSAGING_SETUP.md#release-build-checks).
-- Verify Checkout's production order type build defines with the backend
-  contract and run a signed Android release build before publishing.
+- Verify Checkout's order type codes (`CheckoutMethod`: pickup 0, dine-in 1,
+  delivery 2) against the backend contract and run a signed Android release
+  build and an iOS release build before publishing. The codes are compiled in
+  every build mode, so no `--dart-define` is needed.

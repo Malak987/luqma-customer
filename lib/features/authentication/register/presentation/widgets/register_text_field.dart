@@ -21,6 +21,7 @@ class RegisterTextField extends StatelessWidget {
     super.key,
     this.focusNode,
     this.autofillHints,
+    this.inputFormatters,
   });
 
   final TextEditingController controller;
@@ -32,6 +33,7 @@ class RegisterTextField extends StatelessWidget {
   final ValueChanged<String> onSubmitted;
   final FocusNode? focusNode;
   final Iterable<String>? autofillHints;
+  final List<TextInputFormatter>? inputFormatters;
 
   @override
   Widget build(BuildContext context) {
@@ -46,6 +48,7 @@ class RegisterTextField extends StatelessWidget {
       keyboardType: keyboardType,
       textInputAction: TextInputAction.next,
       autofillHints: autofillHints,
+      inputFormatters: inputFormatters,
       validator: (value) => l10n.validationMessage(validator(value)),
       onSubmitted: onSubmitted,
       focusNode: focusNode,

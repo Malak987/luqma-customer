@@ -91,6 +91,11 @@ Verified behaviour:
    phone number (`"abc"`) and an empty username were both accepted with
    `HTTP 200`. Client-side validation is therefore the only guard, and the
    server stays authoritative for anything it does choose to reject later.
+   The client now enforces an 11-digit Egyptian mobile starting with
+   `010`/`011`/`012`/`015` (`EgyptianPhone` + `Validators.phoneNumber`) on both
+   registration and profile editing, sending the local `01XXXXXXXXX` form.
+   Adding the same rule on the .NET API is still recommended so the client
+   check cannot be bypassed.
 6. Extra properties are ignored (no strict-binding rejection despite
    `additionalProperties: false` in swagger). The client still sends exactly
    the four documented keys.

@@ -45,6 +45,7 @@ class AppTextField extends StatelessWidget {
     this.errorText,
     this.semanticLabel,
     this.autofillHints,
+    this.inputFormatters,
   });
 
   final TextEditingController? controller;
@@ -83,6 +84,7 @@ class AppTextField extends StatelessWidget {
   final String? errorText;
   final String? semanticLabel;
   final Iterable<String>? autofillHints;
+  final List<TextInputFormatter>? inputFormatters;
 
   @override
   Widget build(BuildContext context) {
@@ -182,6 +184,7 @@ class AppTextField extends StatelessWidget {
       textDirection: textDirection ?? Directionality.of(context),
       cursorColor: semanticColors.primary,
       autofillHints: autofillHints,
+      inputFormatters: inputFormatters,
     );
 
     if (width != null) field = SizedBox(width: width, child: field);

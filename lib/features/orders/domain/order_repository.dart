@@ -1,5 +1,3 @@
-import 'package:flutter/foundation.dart' show kDebugMode;
-
 import '../../../core/error/failures.dart';
 import '../../../core/payments/insta_pay_destination.dart';
 import '../../cart/domain/entities/cart.dart';
@@ -12,14 +10,16 @@ import '../../catalog/domain/usecases/ensure_store_open_use_case.dart';
 import 'customer_order.dart';
 import 'payment_method.dart';
 
-/// Debug runs use the verified test mapping. Release builds require explicit codes.
+/// OrderType codes confirmed against the live backend on 2026-12-01 and
+/// approved by the product owner (see `docs/CUSTOMER_ORDER_TESTING_AR.md`).
+///
+/// These are compile-time constants in every build mode (Debug, Profile and
+/// Release) and on every platform: gating them behind `kDebugMode` or
+/// `--dart-define` made Release checkouts fail with all three methods unset.
 enum CheckoutMethod {
-  delivery(int.fromEnvironment('LUQMA_ORDER_TYPE_DELIVERY',
-      defaultValue: kDebugMode ? 2 : -1)),
-  pickup(int.fromEnvironment('LUQMA_ORDER_TYPE_PICKUP',
-      defaultValue: kDebugMode ? 0 : -1)),
-  dineIn(int.fromEnvironment('LUQMA_ORDER_TYPE_DINE_IN',
-      defaultValue: kDebugMode ? 1 : -1));
+  delivery(2),
+  pickup(0),
+  dineIn(1);
 
   const CheckoutMethod(this.code);
   final int code;

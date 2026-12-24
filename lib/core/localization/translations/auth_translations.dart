@@ -94,8 +94,9 @@ class AuthTranslations {
   String get validationPasswordMismatch => _isArabic
       ? 'كلمتا المرور غير متطابقتين'
       : 'The two passwords do not match';
-  String get validationPhoneNumber =>
-      _isArabic ? 'أدخل رقم هاتف صحيحًا' : 'Enter a valid phone number';
+  String get validationPhoneNumber => _isArabic
+      ? 'أدخل رقم موبايل مصري من 11 رقمًا يبدأ بـ 010 أو 011 أو 012 أو 015، مثال: 01012345678'
+      : 'Enter an 11-digit Egyptian mobile number starting with 010, 011, 012 or 015 (e.g. 01012345678)';
 
   // ------------------------------------------------------------
   // Email verification

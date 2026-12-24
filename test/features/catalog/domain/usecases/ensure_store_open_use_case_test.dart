@@ -91,5 +91,5 @@ void main() {
             'reason',
             EnsureStoreOpenUseCase.closedCode)));
     expect(orders.submissions, 0);
-  }, skip: !CheckoutMethod.pickup.isConfirmed);
+  });
 }

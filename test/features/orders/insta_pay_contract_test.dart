@@ -174,9 +174,9 @@ void main() {
     expect(restaurant.instaPay?.recipientName, isNull);
     expect(CheckoutMethod.pickup.isAvailableFor(restaurant), isFalse);
     expect(CheckoutMethod.delivery.isAvailableFor(restaurant),
-        CheckoutMethod.delivery.isConfirmed);
+        isTrue);
     expect(CheckoutMethod.dineIn.isAvailableFor(restaurant),
-        CheckoutMethod.dineIn.isConfirmed);
+        isTrue);
     expect(restaurant.canAcceptOrders, isTrue);
     final disabled = _store(fields: {
       'isPickup': false,
@@ -271,7 +271,7 @@ void main() {
           _failure(FailureCode.validation, 'fulfillment_unavailable'));
       expect(orders.payments, isEmpty);
       expect(details.freshReads, 1);
-    }, skip: !method.isConfirmed);
+    });
   }
 
   test('validates the reviewed payee before sending and validates the receipt',
@@ -312,7 +312,7 @@ void main() {
             instaPayDestination: payee),
         _failure(FailureCode.unknown, 'instapay_unconfirmed'));
     expect(orders.payments, [PaymentMethod.instaPay, PaymentMethod.instaPay]);
-  }, skip: !CheckoutMethod.pickup.isConfirmed);
+  });
 
   test('manual transfer uses backend payment details without inventing a link',
       () async {
@@ -356,7 +356,7 @@ void main() {
         isFalse);
     expect(mismatched.validInstaPayPayment?.destination.link, isNull);
     expect(orders.payments, [PaymentMethod.instaPay, PaymentMethod.instaPay]);
-  }, skip: !CheckoutMethod.pickup.isConfirmed);
+  });
 
   test('checkout sends the correct payment method as an integer', () async {
     final dio = Dio(BaseOptions(baseUrl: 'https://example.test'));

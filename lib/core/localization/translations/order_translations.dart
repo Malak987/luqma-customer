@@ -20,6 +20,13 @@ class OrderTranslations {
       ? 'تفاصيل الطلب اتغيّرت. راجعها قبل ما تأكّد الإرسال.'
       : 'The order details changed. Review them before confirming.';
   String get cash => ar ? 'الدفع نقدًا' : 'Pay in cash';
+  String get cashHint =>
+      ar ? 'تدفع المبلغ نقدًا وقت الاستلام' : 'Pay when you receive your order';
+  String get instaPayHint => ar
+      ? 'تحوّل المبلغ من تطبيق إنستاباي'
+      : 'Transfer the amount with InstaPay';
+  String chosenPayment(String method) =>
+      ar ? 'طريقة الدفع المختارة: $method' : 'You chose: $method';
   String get paymentMethod => ar ? 'طريقة الدفع' : 'Payment method';
   String get cashOnDelivery =>
       ar ? 'نقدًا عند الاستلام' : 'Cash on delivery';

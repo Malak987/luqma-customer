@@ -1,0 +1,119 @@
+diff --git a/lib/core/localization/translations/order_translations.dart b/lib/core/localization/translations/order_translations.dart
+index 7ce3362..0750a76 100644
+--- a/lib/core/localization/translations/order_translations.dart
++++ b/lib/core/localization/translations/order_translations.dart
+@@ -20,6 +20,13 @@ class OrderTranslations {
+       ? 'تفاصيل الطلب اتغيّرت. راجعها قبل ما تأكّد الإرسال.'
+       : 'The order details changed. Review them before confirming.';
+   String get cash => ar ? 'الدفع نقدًا' : 'Pay in cash';
++  String get cashHint =>
++      ar ? 'تدفع المبلغ نقدًا وقت الاستلام' : 'Pay when you receive your order';
++  String get instaPayHint => ar
++      ? 'تحوّل المبلغ من تطبيق إنستاباي'
++      : 'Transfer the amount with InstaPay';
++  String chosenPayment(String method) =>
++      ar ? 'طريقة الدفع المختارة: $method' : 'You chose: $method';
+   String get paymentMethod => ar ? 'طريقة الدفع' : 'Payment method';
+   String get cashOnDelivery =>
+       ar ? 'نقدًا عند الاستلام' : 'Cash on delivery';
+diff --git a/lib/features/cart/presentation/widgets/checkout_payment_section.dart b/lib/features/cart/presentation/widgets/checkout_payment_section.dart
+index 382edf8..b77e2ea 100644
+--- a/lib/features/cart/presentation/widgets/checkout_payment_section.dart
++++ b/lib/features/cart/presentation/widgets/checkout_payment_section.dart
+@@ -22,39 +22,50 @@ class CheckoutPaymentSection extends StatelessWidget {
+     final scheme = Theme.of(context).colorScheme;
+     final payee = destination;
+ 
++    // The chosen method is filled solid and ticked, so it reads at a glance.
+     Widget option({
+       required Key key,
+       required IconData icon,
+       required String title,
++      required String subtitle,
+       required bool active,
+       required VoidCallback? onTap,
+-      String? subtitle,
+       Key? iconKey,
+     }) =>
+         Padding(
+-          padding: const EdgeInsets.only(top: 8),
++          padding: const EdgeInsets.only(top: 10),
+           child: ListTile(
+             key: key,
+             enabled: onTap != null,
+             selected: active,
+-            selectedTileColor: scheme.primary.withValues(alpha: 0.08),
++            selectedColor: scheme.onPrimary,
++            selectedTileColor: scheme.primary,
++            contentPadding:
++                const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+             shape: RoundedRectangleBorder(
+               borderRadius: BorderRadius.circular(14),
+               side: BorderSide(
+                 color: active ? scheme.primary : scheme.outlineVariant,
+-                width: active ? 1.5 : 1,
++                width: active ? 2 : 1,
+               ),
+             ),
+-            leading: Icon(icon, key: iconKey),
+-            title: Text(title),
+-            subtitle: subtitle == null ? null : Text(subtitle),
+-            trailing: Icon(active
+-                ? Icons.radio_button_checked
+-                : Icons.radio_button_unchecked),
++            leading: Icon(icon, key: iconKey, size: 28),
++            title: Text(title,
++                style: const TextStyle(fontWeight: FontWeight.w700)),
++            subtitle: Text(subtitle),
++            trailing: Icon(
++                active ? Icons.check_circle : Icons.circle_outlined,
++                size: 28),
+             onTap: onTap,
+           ),
+         );
+ 
++    final chosen = selected == null
++        ? copy.cash
++        : selected == payee
++            ? copy.instaPay
++            : null;
++
+     return TrackingSurface(
+       child: Column(
+         crossAxisAlignment: CrossAxisAlignment.stretch,
+@@ -65,6 +76,7 @@ class CheckoutPaymentSection extends StatelessWidget {
+             key: const Key('checkout_payment_cash'),
+             icon: Icons.payments_outlined,
+             title: copy.cash,
++            subtitle: copy.cashHint,
+             active: selected == null,
+             onTap: onSelected == null ? null : () => onSelected!(null),
+           ),
+@@ -73,12 +85,26 @@ class CheckoutPaymentSection extends StatelessWidget {
+             iconKey: const Key('checkout_instapay_mark'),
+             icon: Icons.account_balance_wallet_outlined,
+             title: copy.instaPay,
+-            subtitle: payee == null ? copy.instaPayNotOffered : null,
++            subtitle:
++                payee == null ? copy.instaPayNotOffered : copy.instaPayHint,
+             active: payee != null && selected == payee,
+             onTap: payee == null || onSelected == null
+                 ? null
+                 : () => onSelected!(payee),
+           ),
++          if (chosen != null)
++            Padding(
++              padding: const EdgeInsets.only(top: 10),
++              child: Text(
++                copy.chosenPayment(chosen),
++                key: const Key('checkout_payment_chosen'),
++                textAlign: TextAlign.center,
++                style: Theme.of(context)
++                    .textTheme
++                    .titleSmall
++                    ?.copyWith(fontWeight: FontWeight.w700),
++              ),
++            ),
+           if (selected != null && selected != payee)
+             Padding(
+               padding: const EdgeInsets.only(top: 8),

@@ -92,6 +92,7 @@ class EgyptianPhoneInputFormatter extends TextInputFormatter {
 
     var offset = digits.length;
     if (newValue.selection.isCollapsed &&
+        newValue.selection.baseOffset >= 0 &&
         newValue.selection.baseOffset < newValue.text.length) {
       final prefix = EgyptianPhone.normalize(
         newValue.text.substring(0, newValue.selection.baseOffset),
